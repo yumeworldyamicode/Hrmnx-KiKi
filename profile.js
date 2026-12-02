@@ -175,8 +175,10 @@ async function loadProfile() {
         ========================================= */
 
         if (
-            profile.profile_type ===
-            "artist"
+            profile.profile_type === "artist" ||
+            profile.artist_id ||
+            profile.username ||
+            profile.display_name
         ) {
 
             console.log(
@@ -343,37 +345,44 @@ function displayProfile(profile) {
 
 async function loadArtist() {
 
-    if (!profile.artist_id) {
+    let data = null;
+    let error = null;
 
-        console.warn(
-            "Artist profile has no artist_id."
-        );
-
-        return;
+    if (profile.artist_id) {
+        const result = await supabaseClient
+            .from("artists")
+            .select("id,name,slug,description,avatar_url")
+            .eq("id", profile.artist_id)
+            .maybeSingle();
+        data = result.data;
+        error = result.error;
+    } else {
+        const candidates = [
+            profile.username,
+            String(profile.display_name || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+        ].filter(Boolean);
+        for (const candidate of [...new Set(candidates)]) {
+            const result = await supabaseClient
+                .from("artists")
+                .select("id,name,slug,description,avatar_url")
+                .eq("slug", candidate)
+                .maybeSingle();
+            if (result.data) {
+                data = result.data;
+                break;
+            }
+            if (result.error) error = result.error;
+        }
     }
 
-
-    const {
-        data,
-        error
-    } = await supabaseClient
-        .from("artists")
-        .select(`
-            id,
-            name,
-            slug,
-            description,
-            avatar_url
-        `)
-        .eq("id", profile.artist_id)
-        .maybeSingle();
-
     if (error) console.warn("Could not load linked artist record:", error);
+
+    if (!data && profile.profile_type !== "artist" && !profile.artist_id) return;
 
     artist = data || {
         id: profile.artist_id,
         name: profile.display_name || profile.username || "Artist",
-        slug: profile.username,
+        slug: profile.username || String(profile.display_name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
         description: profile.bio || "",
         avatar_url: null
     };
