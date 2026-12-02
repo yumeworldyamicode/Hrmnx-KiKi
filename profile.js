@@ -188,6 +188,8 @@ async function loadProfile() {
 
             await loadReleases();
 
+            await loadShopProducts();
+
         }
 
         // INDM access is based on the verified-artist record, not the
@@ -310,7 +312,7 @@ function displayProfile(profile) {
         );
 
 
-    avatar.src = profile.avatar_url || (profile.is_staff ? NEMAWASHI_LOGO_BADGE : KIKI_DEFAULT_AVATAR);
+    avatar.src = profile.avatar_url || (profile.is_staff ? NEMAWASHI_LOGO_BADGE : makeKiKiAvatar(profile.display_name || profile.username || "KiKi"));
     avatar.style.display = "block";
 
 
@@ -354,9 +356,7 @@ async function loadArtist() {
         data,
         error
     } = await supabaseClient
-
         .from("artists")
-
         .select(`
             id,
             name,
@@ -364,27 +364,18 @@ async function loadArtist() {
             description,
             avatar_url
         `)
+        .eq("id", profile.artist_id)
+        .maybeSingle();
 
-        .eq(
-            "id",
-            profile.artist_id
-        )
+    if (error) console.warn("Could not load linked artist record:", error);
 
-        .single();
-
-
-    if (error) {
-
-        console.error(
-            "Could not load artist:",
-            error
-        );
-
-        return;
-    }
-
-
-    artist = data;
+    artist = data || {
+        id: profile.artist_id,
+        name: profile.display_name || profile.username || "Artist",
+        slug: profile.username,
+        description: profile.bio || "",
+        avatar_url: null
+    };
 
 
     /* ================================
@@ -397,14 +388,8 @@ async function loadArtist() {
         );
 
 
-    if (
-        artist.avatar_url
-    ) {
-
-        avatar.src =
-            artist.avatar_url;
-
-    }
+    avatar.src = artist.avatar_url || profile.avatar_url || makeKiKiAvatar(artist.name);
+    avatar.onerror = () => { avatar.onerror = null; avatar.src = makeKiKiAvatar(artist.name); };
 
 
     /* ================================
@@ -1314,6 +1299,70 @@ async function loadIndmPublications() {
         if (profile.profile_type === "artist") tabButton.style.display = "inline-flex";
         container.innerHTML = '<div class="empty-state">INDM publications are temporarily unavailable.</div>';
     }
+}
+
+
+/* =========================================
+   ARTIST SHOP
+========================================= */
+function makeKiKiAvatar(name) {
+    const safe = String(name || "Artist").replace(/[&<>"']/g, "");
+    const initials = safe.trim().split(/\s+/).slice(0, 2).map(part => part[0] || "").join("").toUpperCase();
+    let hash = 0;
+    for (const char of safe) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+    const palettes = [["#d8eaf3","#8ebbd2"],["#e9e4d7","#a6b9b2"],["#e5e9f0","#9eb4c9"],["#e9e2e8","#b8a8b7"]];
+    const colors = palettes[hash % palettes.length];
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="' + colors[0] + '"/><stop offset="1" stop-color="' + colors[1] + '"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><circle cx="200" cy="180" r="130" fill="none" stroke="#fff" stroke-opacity=".6"/><circle cx="200" cy="180" r="96" fill="none" stroke="#fff" stroke-opacity=".35"/><text x="200" y="220" text-anchor="middle" fill="#fff" font-family="Georgia" font-size="118">' + initials + '</text><text x="200" y="340" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" letter-spacing="4">HRMNX ARTIST</text></svg>';
+    return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+}
+
+function makeShopCover(title, artistName) {
+    const safeTitle = String(title || "HRMNX").replace(/[&<>"']/g, "");
+    const safeArtist = String(artistName || "OFFICIAL EDITION").replace(/[&<>"']/g, "");
+    const avatar = makeKiKiAvatar(safeArtist);
+    return avatar;
+}
+
+async function loadShopProducts() {
+    const button = document.getElementById("shop-tab-button");
+    const container = document.getElementById("shop-content");
+    if (!button || !container || !profile || profile.profile_type !== "artist") return;
+    button.style.display = "block";
+    container.innerHTML = '<div class="empty-state">Loading shop…</div>';
+    const artistSlug = artist?.slug || profile.username;
+    if (!artistSlug) {
+        container.innerHTML = '<div class="empty-state">This artist shop is being prepared.</div>';
+        return;
+    }
+    const { data, error } = await supabaseClient
+        .from("shop_products")
+        .select("id,slug,name,artist_name,artist_slug,format,edition,price,currency,image_url,available,is_active")
+        .eq("artist_slug", artistSlug)
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true });
+    if (error) {
+        console.error("Could not load artist shop:", error);
+        container.innerHTML = '<div class="empty-state">The shop is temporarily unavailable.</div>';
+        return;
+    }
+    const products = data || [];
+    if (!products.length) {
+        container.innerHTML = '<div class="empty-state">No products in the shop yet.</div>';
+        return;
+    }
+    const intro = document.createElement("p");
+    intro.className = "shop-intro";
+    intro.textContent = "Official products and physical editions from " + (artist?.name || profile.display_name || "this artist") + ".";
+    const grid = document.createElement("div");
+    grid.className = "shop-products";
+    grid.innerHTML = products.map(product => {
+        const image = product.image_url || makeShopCover(product.name, product.artist_name || artist?.name || profile.display_name);
+        const price = product.price == null ? "Coming soon" : new Intl.NumberFormat(undefined, { style: "currency", currency: product.currency || "EUR" }).format(Number(product.price));
+        const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M8 5h11v11"/></svg>';
+        return '<article class="shop-product"><a href="https://shop.hrmnx.site/' + (localStorage.getItem("hrmnx-shop-language") || "jp") + '/product.html?product=' + encodeURIComponent(product.slug) + '"><img class="shop-product-cover" src="' + escapeAttribute(image) + '" alt="' + escapeAttribute(product.name) + '"></a><div class="shop-product-info"><h3 class="shop-product-name">' + escapeHTML(product.name) + '</h3><div class="shop-product-meta">' + escapeHTML(product.edition || product.format || "Official edition") + '</div><div class="shop-product-bottom"><span class="shop-product-price">' + escapeHTML(price) + '</span><a class="shop-product-link" href="https://shop.hrmnx.site/' + (localStorage.getItem("hrmnx-shop-language") || "jp") + '/product.html?product=' + encodeURIComponent(product.slug) + '">Shop ' + arrow + '</a></div></div></article>';
+    }).join("");
+    container.innerHTML = "";
+    container.append(intro, grid);
 }
 
 /* =========================================
