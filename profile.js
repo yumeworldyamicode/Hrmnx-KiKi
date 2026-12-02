@@ -1341,7 +1341,7 @@ function makeShopCover(title, artistName) {
 async function loadShopProducts() {
     const button = document.getElementById("shop-tab-button");
     const container = document.getElementById("shop-content");
-    if (!button || !container || !profile || profile.profile_type !== "artist") return;
+    if (!button || !container || !profile || (!artist && profile.profile_type !== "artist")) return;
     button.style.display = "block";
     container.innerHTML = '<div class="empty-state">Loading shop…</div>';
     const artistSlug = artist?.slug || profile.username;
