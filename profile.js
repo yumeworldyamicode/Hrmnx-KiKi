@@ -1346,12 +1346,21 @@ async function loadShopProducts() {
         .eq("artist_slug", artistSlug)
         .eq("is_active", true)
         .order("sort_order", { ascending: true });
-    if (error) {
+    let products = data || [];
+    if (!error && !products.length && (artist?.name || profile.display_name)) {
+        const fallback = await supabaseClient
+            .from("shop_products")
+            .select("id,slug,name,artist_name,artist_slug,format,edition,price,currency,image_url,available,is_active")
+            .eq("artist_name", artist?.name || profile.display_name)
+            .eq("is_active", true)
+            .order("sort_order", { ascending: true });
+        if (!fallback.error) products = fallback.data || [];
+    }
+    if (error && !products.length) {
         console.error("Could not load artist shop:", error);
         container.innerHTML = '<div class="empty-state">The shop is temporarily unavailable.</div>';
         return;
     }
-    const products = data || [];
     if (!products.length) {
         container.innerHTML = '<div class="empty-state">No products in the shop yet.</div>';
         return;
