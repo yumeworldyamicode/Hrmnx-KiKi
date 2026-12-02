@@ -1380,7 +1380,7 @@ async function loadShopProducts() {
     const grid = document.createElement("div");
     grid.className = "shop-products";
     grid.innerHTML = products.map(product => {
-        const image = product.image_url || makeShopCover(product.name, product.artist_name || artist?.name || profile.display_name);
+        const image = product.image_url || makeShopCover(product.name, product.edition || product.format || product.artist_name || artist?.name || profile.display_name);
         const price = product.price == null ? "Coming soon" : new Intl.NumberFormat(undefined, { style: "currency", currency: product.currency || "EUR" }).format(Number(product.price));
         const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M8 5h11v11"/></svg>';
         return '<article class="shop-product"><a href="https://shop.hrmnx.site/' + (localStorage.getItem("hrmnx-shop-language") || "jp") + '/product.html?product=' + encodeURIComponent(product.slug) + '"><img class="shop-product-cover" src="' + escapeAttribute(image) + '" alt="' + escapeAttribute(product.name) + '"></a><div class="shop-product-info"><h3 class="shop-product-name">' + escapeHTML(product.name) + '</h3><div class="shop-product-meta">' + escapeHTML(product.edition || product.format || "Official edition") + '</div><div class="shop-product-bottom"><span class="shop-product-price">' + escapeHTML(price) + '</span><a class="shop-product-link" href="https://shop.hrmnx.site/' + (localStorage.getItem("hrmnx-shop-language") || "jp") + '/product.html?product=' + encodeURIComponent(product.slug) + '">Shop ' + arrow + '</a></div></div></article>';
