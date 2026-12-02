@@ -312,7 +312,8 @@ function displayProfile(profile) {
         );
 
 
-    avatar.src = profile.avatar_url || (profile.is_staff ? NEMAWASHI_LOGO_BADGE : makeKiKiAvatar(profile.display_name || profile.username || "KiKi"));
+    const hasProfileAvatar = profile.avatar_url && !/defaultavatar|default-avatar/i.test(profile.avatar_url);
+    avatar.src = hasProfileAvatar ? profile.avatar_url : (profile.is_staff ? NEMAWASHI_LOGO_BADGE : makeKiKiAvatar(profile.display_name || profile.username || "KiKi"));
     avatar.style.display = "block";
 
 
@@ -388,7 +389,8 @@ async function loadArtist() {
         );
 
 
-    avatar.src = artist.avatar_url || profile.avatar_url || makeKiKiAvatar(artist.name);
+    const hasProfileAvatar = profile.avatar_url && !/defaultavatar|default-avatar/i.test(profile.avatar_url);
+    avatar.src = artist.avatar_url || (hasProfileAvatar ? profile.avatar_url : makeKiKiAvatar(artist.name));
     avatar.onerror = () => { avatar.onerror = null; avatar.src = makeKiKiAvatar(artist.name); };
 
 
@@ -1319,8 +1321,12 @@ function makeKiKiAvatar(name) {
 function makeShopCover(title, artistName) {
     const safeTitle = String(title || "HRMNX").replace(/[&<>"']/g, "");
     const safeArtist = String(artistName || "OFFICIAL EDITION").replace(/[&<>"']/g, "");
-    const avatar = makeKiKiAvatar(safeArtist);
-    return avatar;
+    let hash = 0;
+    for (const char of safeTitle) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+    const palettes = [["#d8eaf3","#8ebbd2"],["#e9e4d7","#a6b9b2"],["#e5e9f0","#9eb4c9"],["#e9e2e8","#b8a8b7"]];
+    const colors = palettes[hash % palettes.length];
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="' + colors[0] + '"/><stop offset="1" stop-color="' + colors[1] + '"/></linearGradient></defs><rect width="600" height="600" fill="url(#g)"/><circle cx="300" cy="275" r="205" fill="none" stroke="#fff" stroke-opacity=".6"/><circle cx="300" cy="275" r="150" fill="none" stroke="#fff" stroke-opacity=".35"/><text x="300" y="300" text-anchor="middle" fill="#fff" font-family="Georgia" font-size="54">' + safeTitle.slice(0, 20) + '</text><text x="300" y="490" text-anchor="middle" fill="#fff" font-family="Arial" font-size="15" letter-spacing="4">' + safeArtist.slice(0, 28) + '</text><text x="28" y="38" fill="#fff" font-family="Arial" font-size="12" letter-spacing="3">HRMNX / SHOP</text></svg>';
+    return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
 }
 
 async function loadShopProducts() {
