@@ -24,7 +24,7 @@ function artistFallback(name){let h=0;for(const c of String(name||"H"))h=(h*31+c
   const data=artistResult.data||[],byId=new Map(data.map(a=>[String(a.id),a]));
   (profileResult.data||[]).forEach(p=>{const linked=p.artist_id?byId.get(String(p.artist_id)):null;if(linked){linked.profile_avatar_url=p.avatar_url;return;}data.push({id:p.artist_id||p.id,name:p.display_name||p.username||"Artist",slug:p.username||"",avatar_url:null,profile_avatar_url:p.avatar_url,description:p.bio||""});});
   if(!data.length){target.innerHTML='<div class="empty">No Hrmnx Artists have been added yet.</div>';return;}
-  target.innerHTML='<div class="grid">'+data.map(a=>{const avatar=a.avatar_url||(a.profile_avatar_url&&!/defaultavatar|default-avatar/i.test(a.profile_avatar_url)?a.profile_avatar_url:null)||artistFallback(a.name);return '<article class="artist-card"><img src="'+esc(avatar)+'" alt="'+esc(a.name)+'"><div><strong>'+esc(a.name)+'</strong><small>@'+esc(a.slug||"")+'</small></div></article>';}).join("")+'</div>';
+  target.innerHTML='<div class="grid">'+data.map(a=>{const avatar=(a.avatar_url&&!/defaultavatar|default-avatar/i.test(a.avatar_url)?a.avatar_url:null)||(a.profile_avatar_url&&!/defaultavatar|default-avatar/i.test(a.profile_avatar_url)?a.profile_avatar_url:null)||artistFallback(a.name);return '<article class="artist-card"><img src="'+esc(avatar)+'" alt="'+esc(a.name)+'"><div><strong>'+esc(a.name)+'</strong><small>@'+esc(a.slug||"")+'</small></div></article>';}).join("")+'</div>';
  }catch(e){target.innerHTML='<div class="error">Could not load Hrmnx Artists: '+esc(e.message)+'</div>';}
  const indesign=document.getElementById("indesignArtists");
  try{
