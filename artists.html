@@ -11,22 +11,28 @@ artistTabs.forEach(button=>button.addEventListener("click",()=>{
  document.getElementById("hrmnxArtists").hidden=button.dataset.artistTab!=="hrmnx";
  document.getElementById("indesignArtists").hidden=button.dataset.artistTab!=="indesign";
 }));
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function artistFallback(name){let h=0;for(const c of String(name||"H"))h=(h*31+c.charCodeAt(0))>>>0;const colors=[["#d7eaf3","#8ebbd2"],["#e9e4d7","#a6b9b2"],["#e5e9f0","#9eb4c9"],["#e9e2e8","#b8a8b7"]][h%4];const initials=String(name||"H").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="'+colors[0]+'"/><stop offset="1" stop-color="'+colors[1]+'"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><circle cx="200" cy="175" r="130" fill="none" stroke="#fff" stroke-opacity=".6"/><text x="200" y="215" text-anchor="middle" fill="#fff" font-family="Georgia" font-size="118">'+initials+'</text><text x="200" y="340" text-anchor="middle" fill="#fff" font-family="Arial" font-size="12" letter-spacing="4">HRMNX ARTIST</text></svg>';return "data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(svg);}
 (async()=>{
  const target=document.getElementById("hrmnxArtists");
  try{
-  const {data,error}=await supabaseClient.from("artists").select("id,name,slug,description,avatar_url,bio").order("name");
-  if(error)throw error;
-  if(!data?.length){target.innerHTML='<div class="empty">No Hrmnx Artists have been added yet.</div>';return;}
-  target.innerHTML='<div class="grid">'+data.map(a=>'<article class="artist-card">'+(a.avatar_url?'<img src="'+esc(a.avatar_url)+'" alt="">':'<span class="artist-fallback">'+esc((a.name||"?").slice(0,1))+'</span>')+'<div><strong>'+esc(a.name)+'</strong><small>@'+esc(a.slug||"")+'</small></div></article>').join("")+'</div>';
+  const [artistResult,profileResult]=await Promise.all([
+   supabaseClient.from("artists").select("id,name,slug,description,avatar_url,bio").order("name"),
+   supabaseClient.from("profiles").select("id,username,display_name,avatar_url,profile_type,artist_id").eq("profile_type","artist")
+  ]);
+  if(artistResult.error)throw artistResult.error;
+  const data=artistResult.data||[],byId=new Map(data.map(a=>[String(a.id),a]));
+  (profileResult.data||[]).forEach(p=>{const linked=p.artist_id?byId.get(String(p.artist_id)):null;if(linked){linked.profile_avatar_url=p.avatar_url;return;}data.push({id:p.artist_id||p.id,name:p.display_name||p.username||"Artist",slug:p.username||"",avatar_url:null,profile_avatar_url:p.avatar_url,description:p.bio||""});});
+  if(!data.length){target.innerHTML='<div class="empty">No Hrmnx Artists have been added yet.</div>';return;}
+  target.innerHTML='<div class="grid">'+data.map(a=>{const avatar=a.avatar_url||(a.profile_avatar_url&&!/defaultavatar|default-avatar/i.test(a.profile_avatar_url)?a.profile_avatar_url:null)||artistFallback(a.name);return '<article class="artist-card"><img src="'+esc(avatar)+'" alt="'+esc(a.name)+'"><div><strong>'+esc(a.name)+'</strong><small>@'+esc(a.slug||"")+'</small></div></article>';}).join("")+'</div>';
  }catch(e){target.innerHTML='<div class="error">Could not load Hrmnx Artists: '+esc(e.message)+'</div>';}
  const indesign=document.getElementById("indesignArtists");
  try{
   const {data,error}=await supabaseClient.from("indesign_artists").select("*").order("name");
   if(error)throw error;
   if(!data?.length){indesign.innerHTML='<div class="empty">The InDesign artist directory is not connected yet.</div>';return;}
-  indesign.innerHTML='<div class="grid">'+data.map(a=>'<article class="artist-card">'+(a.avatar_url?'<img src="'+esc(a.avatar_url)+'" alt="">':'<span class="artist-fallback">'+esc((a.name||"?").slice(0,1))+'</span>')+'<div><strong>'+esc(a.name)+'</strong><small>'+esc(a.slug||"")+'</small></div></article>').join("")+'</div>';
+  indesign.innerHTML='<div class="grid">'+data.map(a=>'<article class="artist-card">'+(a.avatar_url?'<img src="'+esc(a.avatar_url)+'" alt="">':'<img src="'+artistFallback(a.name)+'" alt="">')+'<div><strong>'+esc(a.name)+'</strong><small>'+esc(a.slug||"")+'</small></div></article>').join("")+'</div>';
  }catch(e){indesign.innerHTML='<div class="empty">InDesign Artists will appear here once the InDesign artist directory is connected.</div>';}
 })();
-function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 </script><script src="https://nemawashi.hrmnx.site/js/hrmnx-app-shell.js?v=20261118-1"></script>
 </body></html>
