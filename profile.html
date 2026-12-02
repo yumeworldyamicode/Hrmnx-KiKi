@@ -670,6 +670,18 @@
 
 
         /* INDM / indesign publications */
+        .shop-intro{margin:0 0 18px;color:#888;font-size:11px;line-height:1.6}
+        .shop-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+        .shop-product{overflow:hidden;background:#191919;border:1px solid #292929;border-radius:16px}
+        .shop-product-cover{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#242424}
+        .shop-product-info{padding:12px}
+        .shop-product-name{margin:0;color:#fff;font-size:13px;font-weight:700}
+        .shop-product-meta{margin-top:5px;color:#888;font-size:10px;line-height:1.5}
+        .shop-product-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+        .shop-product-price{font-size:11px;font-weight:700;color:#ddd}
+        .shop-product-link{display:inline-flex;align-items:center;gap:7px;color:#ddd;font-size:10px}
+        .shop-product-link svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+        @media(max-width:480px){.shop-products{gap:9px}.shop-product-info{padding:10px}.shop-product-name{font-size:12px}}
         .indm-intro{margin:0 0 18px;color:#888;font-size:11px;line-height:1.6}
         .profile-tab[data-tab="indm"]{display:flex;align-items:center;justify-content:center;text-align:center}
         .indm-publication{background:#191919;border:1px solid #292929;border-radius:17px;padding:13px;margin-bottom:14px;overflow:hidden}
@@ -815,6 +827,15 @@
 
 
         <button
+            id="shop-tab-button"
+            class="profile-tab"
+            data-tab="shop"
+            style="display:none;"
+        >
+            Shop
+        </button>
+
+        <button
             class="profile-tab"
             data-tab="reposts"
         >
@@ -873,6 +894,13 @@
             </div>
         </section>
 
+
+        <section
+            id="shop-tab"
+            class="tab-content"
+        >
+            <div id="shop-content" class="empty-state">Loading shop…</div>
+        </section>
 
         <section
             id="reposts-tab"
