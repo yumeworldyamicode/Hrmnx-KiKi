@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /account.html
+Disallow: /profile.html
+Disallow: /logsignin.html
+Disallow: /post.html
+
+Sitemap: https://kiki.hrmnx.site/sitemap.xml
