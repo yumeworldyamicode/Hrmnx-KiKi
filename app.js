@@ -112,6 +112,7 @@
 
   signinTab.addEventListener("click", () => setMode("signin"));
   signupTab.addEventListener("click", () => setMode("signup"));
+  if (params.get("mode") === "signup") setMode("signup");
 
   passwordToggle.addEventListener("click", () => {
     const showing = passwordInput.type === "text";
