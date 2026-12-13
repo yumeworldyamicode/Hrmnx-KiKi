@@ -374,3 +374,22 @@ body.home-page {
  .main-container{padding-left:7px;padding-right:7px}
  .iframe-wrapper{height:calc(100dvh - 88px)}
 }
+
+
+/* Compact Hrmnx employee mark beside the signed-in profile name. */
+.login-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.kikifficial-header-badge {
+    display: inline-block;
+    width: 17px;
+    height: 17px;
+    max-width: 17px;
+    max-height: 17px;
+    object-fit: contain;
+    flex: 0 0 17px;
+    vertical-align: middle;
+}
