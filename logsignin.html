@@ -1,61 +1,306 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="icon" type="image/x-icon" href="images/engfavicon.ico">
-  <link rel="stylesheet" href="css/styleyumeworld.css">
+  <meta name="theme-color" content="#24bfe9">
+  <meta name="description" content="Sign in or create your KiKi account.">
+  <link rel="icon" type="image/x-icon" href="images/Logo.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jersey+20&family=DotGothic16&display=swap" rel="stylesheet">
+  <title>Sign in · KiKi</title>
   <style>
-    @import url('https://fonts.cdnfonts.com/css/nintendo-ds-bios');
+    :root {
+      color-scheme: light;
+      --sky: #24bfe9;
+      --blue: #258fdb;
+      --deep-blue: #176cae;
+      --sun: #ffe9b7;
+      --ink: #173c59;
+      --muted: #64839a;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
     body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 28px 16px;
+      overflow-x: hidden;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 12% 12%, rgba(255,255,255,.82), transparent 34%),
+        radial-gradient(ellipse at 88% 84%, rgba(255,255,255,.55), transparent 32%),
+        linear-gradient(145deg, #ffe9b7 0%, #a9eaf6 48%, #24bfe9 100%);
       font-family: "DotGothic16", sans-serif;
-      font-size: 1em;
-	    background-image: url('images/bg2.png');
-	    background-repeat: no-repeat;
-      background-size: cover;
-	    background-attachment: fixed;
-      image-rendering: pixelated;
-         }
+    }
+    .auth-shell {
+      width: min(100%, 440px);
+      position: relative;
+      padding: 34px clamp(22px, 7vw, 42px) 28px;
+      border: 1px solid rgba(255,255,255,.78);
+      border-radius: 28px;
+      background: rgba(255,255,255,.83);
+      box-shadow: 0 24px 70px rgba(27,105,145,.2), inset 0 1px 0 #fff;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      animation: arrive .55s cubic-bezier(.2,.8,.2,1) both;
+    }
+    @keyframes arrive {
+      from { opacity: 0; transform: translateY(14px) scale(.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .brand {
+      display: block;
+      width: min(220px, 72%);
+      max-height: 82px;
+      object-fit: contain;
+      margin: 0 auto 15px;
+      filter: drop-shadow(0 5px 10px rgba(35,151,195,.13));
+    }
+    .eyebrow {
+      margin: 0 0 8px;
+      text-align: center;
+      color: var(--blue);
+      font: 20px/1 "Jersey 20", sans-serif;
+      letter-spacing: .04em;
+    }
+    h1 {
+      margin: 0;
+      text-align: center;
+      color: var(--ink);
+      font: 38px/1.05 "Jersey 20", sans-serif;
+      font-weight: 400;
+    }
+    .intro {
+      margin: 10px 0 24px;
+      color: var(--muted);
+      text-align: center;
+      font: 12px/1.7 "DotGothic16", sans-serif;
+    }
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      padding: 5px;
+      margin-bottom: 20px;
+      border-radius: 14px;
+      background: #eaf6fa;
+    }
+    .mode-switch button {
+      min-height: 39px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: #63849a;
+      cursor: pointer;
+      font: 20px "Jersey 20", sans-serif;
+      transition: background .2s, color .2s, box-shadow .2s;
+    }
+    .mode-switch button[aria-pressed="true"] {
+      color: #fff;
+      background: linear-gradient(135deg, #36c4e8, #238bd4);
+      box-shadow: 0 4px 10px rgba(35,139,212,.2);
+    }
+    .field { display: block; margin: 0 0 14px; }
+    .field-label {
+      display: block;
+      margin: 0 0 7px 2px;
+      color: #426982;
+      font-size: 11px;
+    }
+    .input-wrap { position: relative; }
+    input {
+      display: block;
+      width: 100%;
+      min-height: 49px;
+      padding: 12px 14px;
+      border: 1px solid #d5e8ef;
+      border-radius: 12px;
+      outline: none;
+      color: var(--ink);
+      background: rgba(255,255,255,.92);
+      font: 13px "DotGothic16", sans-serif;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input::placeholder { color: #9bb2bf; }
+    input:focus {
+      border-color: #42b9e2;
+      box-shadow: 0 0 0 3px rgba(36,191,233,.15);
+    }
+    .input-wrap input { padding-right: 76px; }
+    .password-toggle {
+      position: absolute;
+      top: 50%;
+      right: 9px;
+      transform: translateY(-50%);
+      border: 0;
+      padding: 7px 8px;
+      border-radius: 8px;
+      color: var(--blue);
+      background: #edf8fb;
+      cursor: pointer;
+      font: 10px "DotGothic16", sans-serif;
+    }
+    .forgot-row { display: flex; justify-content: flex-end; margin: -3px 1px 16px; }
+    .text-button {
+      border: 0;
+      padding: 2px;
+      color: var(--blue);
+      background: transparent;
+      cursor: pointer;
+      font: 10px "DotGothic16", sans-serif;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .primary-button, .google-button {
+      display: flex;
+      width: 100%;
+      min-height: 49px;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border-radius: 13px;
+      cursor: pointer;
+      font-family: "Jersey 20", sans-serif;
+      font-size: 23px;
+      transition: transform .18s, box-shadow .18s, opacity .18s;
+    }
+    .primary-button {
+      border: 0;
+      color: #fff;
+      background: linear-gradient(110deg, #28bde5, #258bd5);
+      box-shadow: 0 8px 18px rgba(37,143,219,.22);
+    }
+    .primary-button:hover, .google-button:hover { transform: translateY(-1px); }
+    .primary-button:disabled, .google-button:disabled { opacity: .58; cursor: wait; transform: none; }
+    .separator {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 19px 0;
+      color: #8ca6b5;
+      font-size: 10px;
+    }
+    .separator::before, .separator::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #dceaf0;
+    }
+    .google-button {
+      border: 1px solid #d9e8ee;
+      color: #426176;
+      background: rgba(255,255,255,.86);
+      font-size: 20px;
+      box-shadow: 0 3px 10px rgba(36,89,116,.05);
+    }
+    .google-icon { width: 18px; height: 18px; }
+    .status {
+      min-height: 20px;
+      margin: 14px 0 0;
+      color: var(--muted);
+      text-align: center;
+      font-size: 10px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+    .status.error { color: #c34d61; }
+    .status.success { color: #21865e; }
+    .status.loading { color: #258fbd; }
+    .auth-footer {
+      margin: 23px 0 0;
+      color: #8aa3b0;
+      text-align: center;
+      font: 10px "DotGothic16", sans-serif;
+    }
+    .back-link {
+      display: block;
+      width: fit-content;
+      margin: 18px auto 0;
+      color: #4c91b4;
+      font-size: 10px;
+      text-decoration: none;
+    }
+    .back-link:hover { text-decoration: underline; }
+    [hidden] { display: none !important; }
+    @media (max-width: 420px) {
+      body { padding: 14px 12px; }
+      .auth-shell { padding: 28px 21px 23px; border-radius: 22px; }
+      h1 { font-size: 34px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
   </style>
-  <script src="https://unpkg.com/cursor-effects@latest/dist/browser.js"></script>
-  <link href="https://fonts.cdnfonts.com/css/nintendo-ds-bios" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=VT323&display=swap" rel="stylesheet">
-  <title>Log In or Sign Up - KiKi</title>
+</head>
+<body data-hrmnx-app="kiki" data-hrmnx-version="1.0.0">
+  <main class="auth-shell">
+    <img class="brand" src="images/Logo2.png" alt="KiKi">
+    <p class="eyebrow">WELCOME TO KIKI</p>
+    <h1 id="page-title">Welcome back!</h1>
+    <p class="intro" id="page-intro">Sign in to keep up with your community.</p>
 
-</head><body data-hrmnx-app="kiki" data-hrmnx-version="1.0.0">
-<div class="auth-container">
-    <img src="images/logo_en.png" alt="" style="width: 75%; display: block; margin: auto; filter: drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 5px #ffffff);">
-    <p style="color: white; font-size: 10px; text-align: center;">Redirected from KiKi to Yami's Yumeworld</p>
-    <h2>Log In or Sign Up</h2>
-    <div class="divider"><span>Powered by HOSHIZORA</span></div>
-    <form id="signup-form" class="auth-form">
-        <input type="email" id="email" class="form-input" placeholder="Email" required>
-        <input type="password" id="password" class="form-input" placeholder="Password" autocomplete="new-password" required>
-        <button type="submit" class="btn btn-submit">Continue</button>
-    </form>
+    <section id="auth-panel">
+      <div class="mode-switch" role="group" aria-label="Account action">
+        <button id="signin-tab" type="button" aria-pressed="true">Log in</button>
+        <button id="signup-tab" type="button" aria-pressed="false">Sign up</button>
+      </div>
 
-    <div class="divider"><span>or</span></div>
+      <form id="auth-form" novalidate>
+        <label class="field">
+          <span class="field-label">EMAIL ADDRESS</span>
+          <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        </label>
+        <label class="field">
+          <span class="field-label">PASSWORD</span>
+          <span class="input-wrap">
+            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+            <button class="password-toggle" id="password-toggle" type="button" aria-label="Show password" aria-pressed="false">SHOW</button>
+          </span>
+        </label>
+        <div class="forgot-row" id="forgot-row">
+          <button class="text-button" id="forgot-button" type="button">Forgot your password?</button>
+        </div>
+        <button class="primary-button" id="submit-button" type="submit">Log in</button>
+      </form>
 
-<button type="button" id="google-btn" class="btn btn-google">
-    <svg class="google-icon" xmlns="http://w3.org" viewBox="0 0 48 48" width="18px" height="18px">
-        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-        <path fill="#4285F4" d="M46.5 24c0-1.61-.15-3.16-.42-4.69H24v8.89h12.66c-.55 2.92-2.19 5.39-4.67 7.05l7.26 5.63C43.5 35.83 46.5 30.33 46.5 24z"/>
-        <path fill="#FBBC05" d="M10.54 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.98-6.19z"/>
-        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.26-5.63c-2.03 1.37-4.63 2.19-8.63 2.19-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-    </svg>
-    Log In or Sign Up with Google
-</button>
+      <div class="separator">OR</div>
+      <button class="google-button" id="google-btn" type="button">
+        <svg class="google-icon" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.74 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.5 24c0-1.61-.15-3.16-.42-4.69H24v8.89h12.66c-.55 2.92-2.19 5.39-4.67 7.05l7.26 5.63C43.5 35.83 46.5 30.33 46.5 24z"/>
+          <path fill="#FBBC05" d="M10.54 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.98-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.26-5.63c-2.03 1.37-4.63 2.19-8.63 2.19-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        Continue with Google
+      </button>
+    </section>
 
-    <p id="message" class="status-message"></p>
-<br>
-<p style="color: white; text-align: center; font-size: 12px; margin: 0;">©2026 Hrmnx Entertainment, HOSHIZORA</p>
-</div>
+    <section id="recovery-panel" hidden>
+      <form id="recovery-form" novalidate>
+        <label class="field">
+          <span class="field-label">NEW PASSWORD</span>
+          <input id="new-password" type="password" autocomplete="new-password" placeholder="At least 8 characters" required>
+        </label>
+        <label class="field">
+          <span class="field-label">CONFIRM NEW PASSWORD</span>
+          <input id="confirm-password" type="password" autocomplete="new-password" placeholder="Enter it again" required>
+        </label>
+        <button class="primary-button" id="recovery-submit" type="submit">Update password</button>
+      </form>
+    </section>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase.js"></script>
-<script src="app.js"></script>
+    <p class="status" id="message" role="status" aria-live="polite"></p>
+    <a class="back-link" href="index.html">← Back to KiKi</a>
+    <p class="auth-footer">© 2026 Hrmnx Entertainment</p>
+  </main>
 
-<script src="https://nemawashi.hrmnx.site/js/hrmnx-app-shell.js?v=20261118-1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+  <script src="app.js"></script>
+  <script src="https://nemawashi.hrmnx.site/js/hrmnx-app-shell.js?v=20261118-1"></script>
 </body>
 </html>
