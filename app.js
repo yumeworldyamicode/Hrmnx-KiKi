@@ -36,19 +36,23 @@
     button.textContent = busy ? busyText : idleText;
   }
 
-  function safeReturnUrl() {
+  function safeReturnTarget() {
+    const fallback = new URL("/", window.location.origin);
     const requested = params.get("next");
-    if (!requested || !requested.startsWith("/") || requested.startsWith("//")) {
-      return new URL("/", window.location.origin).href;
-    }
+    if (!requested) return fallback;
 
     try {
       const target = new URL(requested, window.location.origin);
-      return target.origin === window.location.origin
-        ? target.href
-        : new URL("/", window.location.origin).href;
+      if (target.origin === window.location.origin) return target;
+
+      const host = target.hostname.toLowerCase();
+      const trustedHrmnxHost =
+        target.protocol === "https:" &&
+        (host === "hrmnx.site" || host.endsWith(".hrmnx.site"));
+
+      return trustedHrmnxHost ? target : fallback;
     } catch {
-      return new URL("/", window.location.origin).href;
+      return fallback;
     }
   }
 
@@ -61,8 +65,31 @@
     return url.href;
   }
 
-  function redirectAfterAuth() {
-    window.location.replace(safeReturnUrl());
+  async function redirectAfterAuth() {
+    const target = safeReturnTarget();
+
+    if (target.origin !== window.location.origin) {
+      try {
+        const { data, error } = await client.auth.getSession();
+        if (error) throw error;
+        if (!data.session) throw new Error("No active Hrmnx session is available.");
+
+        // Tokens travel in the URL fragment (never in the HTTP request).
+        // The receiving Hrmnx app immediately exchanges them for its own session
+        // and removes the fragment from browser history.
+        target.hash = new URLSearchParams({
+          hrmnx_access_token: data.session.access_token,
+          hrmnx_refresh_token: data.session.refresh_token,
+          hrmnx_token_type: data.session.token_type || "bearer"
+        }).toString();
+      } catch (error) {
+        console.error("Hrmnx sign-in handoff failed:", error);
+        setMessage("Your sign-in worked, but we couldn't connect the destination app. Please try again.", "error");
+        return;
+      }
+    }
+
+    window.location.replace(target.href);
   }
 
   function setMode(nextMode) {
