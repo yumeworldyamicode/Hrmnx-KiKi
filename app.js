@@ -1,191 +1,259 @@
 /* =========================================================
-   KIKI / YUMEWORLDYAMI SUPABASE AUTHENTICATION
+   KIKI AUTHENTICATION
+   Uses the shared Hrmnx Supabase project and auth session.
 ========================================================= */
 
-/* =========================================================
-   ELEMENTS
-========================================================= */
+(() => {
+  "use strict";
 
-const signupForm = document.getElementById("signup-form");
-const emailInput = document.getElementById("email");
-const passwordInput = document.getElementById("password");
-const googleButton = document.getElementById("google-btn");
-const message = document.getElementById("message");
-const KIKI_DEFAULT_AVATAR = "images/default-avatar.svg";
+  const client = window.supabaseClient;
+  const params = new URLSearchParams(window.location.search);
+  const isRecovery = params.get("mode") === "recovery";
 
+  const authPanel = document.getElementById("auth-panel");
+  const recoveryPanel = document.getElementById("recovery-panel");
+  const authForm = document.getElementById("auth-form");
+  const recoveryForm = document.getElementById("recovery-form");
+  const emailInput = document.getElementById("email");
+  const passwordInput = document.getElementById("password");
+  const message = document.getElementById("message");
+  const submitButton = document.getElementById("submit-button");
+  const googleButton = document.getElementById("google-btn");
+  const forgotButton = document.getElementById("forgot-button");
+  const signinTab = document.getElementById("signin-tab");
+  const signupTab = document.getElementById("signup-tab");
+  const passwordToggle = document.getElementById("password-toggle");
 
-/* =========================================================
-   MESSAGE HELPER
-========================================================= */
+  let mode = "signin";
 
-function showMessage(text, type = "") {
+  function setMessage(text, type = "") {
+    message.textContent = text || "";
+    message.className = "status" + (type ? " " + type : "");
+  }
 
-    message.textContent = text;
+  function setBusy(button, busy, busyText, idleText) {
+    button.disabled = busy;
+    button.textContent = busy ? busyText : idleText;
+  }
 
-    message.className = "status-message";
-
-    if (type) {
-        message.classList.add(type);
+  function safeReturnUrl() {
+    const requested = params.get("next");
+    if (!requested || !requested.startsWith("/") || requested.startsWith("//")) {
+      return new URL("/", window.location.origin).href;
     }
 
-}
+    try {
+      const target = new URL(requested, window.location.origin);
+      return target.origin === window.location.origin
+        ? target.href
+        : new URL("/", window.location.origin).href;
+    } catch {
+      return new URL("/", window.location.origin).href;
+    }
+  }
 
+  function callbackUrl(extraParams = {}) {
+    const url = new URL(window.location.href);
+    url.hash = "";
+    Object.entries(extraParams).forEach(([key, value]) => {
+      url.searchParams.set(key, value);
+    });
+    return url.href;
+  }
 
-/* =========================================================
-   EMAIL SIGN UP
-========================================================= */
+  function redirectAfterAuth() {
+    window.location.replace(safeReturnUrl());
+  }
 
-signupForm.addEventListener("submit", async function(event) {
+  function setMode(nextMode) {
+    mode = nextMode;
+    const signingUp = mode === "signup";
 
+    signinTab.setAttribute("aria-pressed", String(!signingUp));
+    signupTab.setAttribute("aria-pressed", String(signingUp));
+    document.getElementById("page-title").textContent =
+      signingUp ? "Join the community!" : "Welcome back!";
+    document.getElementById("page-intro").textContent =
+      signingUp
+        ? "Create your KiKi account and join the conversation."
+        : "Sign in to keep up with your community.";
+    submitButton.textContent = signingUp ? "Create account" : "Log in";
+    passwordInput.autocomplete = signingUp ? "new-password" : "current-password";
+    document.getElementById("forgot-row").hidden = signingUp;
+    setMessage("");
+  }
+
+  signinTab.addEventListener("click", () => setMode("signin"));
+  signupTab.addEventListener("click", () => setMode("signup"));
+
+  passwordToggle.addEventListener("click", () => {
+    const showing = passwordInput.type === "text";
+    passwordInput.type = showing ? "password" : "text";
+    passwordToggle.textContent = showing ? "SHOW" : "HIDE";
+    passwordToggle.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+    passwordToggle.setAttribute("aria-pressed", String(!showing));
+  });
+
+  authForm.addEventListener("submit", async event => {
     event.preventDefault();
+    setMessage("");
+
+    if (!emailInput.checkValidity()) {
+      emailInput.reportValidity();
+      return;
+    }
 
     const email = emailInput.value.trim();
     const password = passwordInput.value;
 
+    if (!password) {
+      setMessage("Please enter your password.", "error");
+      passwordInput.focus();
+      return;
+    }
 
-    if (!email || !password) {
+    if (mode === "signup" && password.length < 8) {
+      setMessage("Please use a password with at least 8 characters.", "error");
+      passwordInput.focus();
+      return;
+    }
 
-        showMessage(
-            "Please enter your email and password.",
-            "error"
-        );
+    setBusy(submitButton, true, mode === "signup" ? "Creating account..." : "Signing in...", mode === "signup" ? "Create account" : "Log in");
 
+    try {
+      if (mode === "signin") {
+        const { error } = await client.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+
+        setMessage("You're signed in. Taking you back to KiKi...", "success");
+        window.setTimeout(redirectAfterAuth, 450);
         return;
+      }
 
+      const { data, error } = await client.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: callbackUrl()
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.session) {
+        setMessage("Your account is ready. Taking you to KiKi...", "success");
+        window.setTimeout(redirectAfterAuth, 450);
+      } else {
+        setMessage("Your account has been created. Check your email to confirm your address, then log in.", "success");
+        passwordInput.value = "";
+      }
+    } catch (error) {
+      console.error("KiKi authentication error:", error);
+      setMessage(error.message || "We couldn't complete that request. Please try again.", "error");
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = mode === "signup" ? "Create account" : "Log in";
+    }
+  });
+
+  forgotButton.addEventListener("click", async () => {
+    setMessage("");
+
+    if (!emailInput.checkValidity()) {
+      setMessage("Enter your email address first, and we'll send you a reset link.", "error");
+      emailInput.focus();
+      return;
     }
 
+    forgotButton.disabled = true;
+    try {
+      const redirectTo = callbackUrl({ mode: "recovery" });
+      const { error } = await client.auth.resetPasswordForEmail(
+        emailInput.value.trim(),
+        { redirectTo }
+      );
+      if (error) throw error;
+      setMessage("If an account exists for that address, a password reset link is on its way.", "success");
+    } catch (error) {
+      console.error("KiKi password reset error:", error);
+      setMessage(error.message || "We couldn't send a reset email. Please try again.", "error");
+    } finally {
+      forgotButton.disabled = false;
+    }
+  });
 
-    showMessage("Creating your account...", "loading");
-
+  googleButton.addEventListener("click", async () => {
+    setMessage("");
+    googleButton.disabled = true;
 
     try {
-
-        const { data, error } =
-            await supabaseClient.auth.signUp({
-                email: email,
-                password: password,
-
-                options: {
-                    data: { avatar_url: KIKI_DEFAULT_AVATAR },
-                    emailRedirectTo:
-                        window.location.origin + "/"
-                }
-            });
-
-
-        if (error) {
-
-            console.error(error);
-
-            showMessage(
-                error.message,
-                "error"
-            );
-
-            return;
-
-        }
-
-
-        /*
-         * Supabase may require the user to verify
-         * their email before they can log in.
-         */
-
-        if (data.user && !data.session) {
-
-            showMessage(
-                "Account created! Please check your email to verify your account.",
-                "success"
-            );
-
-            return;
-
-        }
-
-
-        /*
-         * If email confirmation is disabled,
-         * the user can already be logged in.
-         */
-
-        if (data.session) {
-
-            showMessage(
-                "Successfully logged in! Redirecting...",
-                "success"
-            );
-
-            setTimeout(() => {
-
-                window.location.href =
-                    "index.html";
-
-            }, 1000);
-
-        }
-
+      const { error } = await client.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: callbackUrl() }
+      });
+      if (error) throw error;
     } catch (error) {
+      console.error("KiKi Google sign-in error:", error);
+      setMessage(error.message || "Google sign-in is currently unavailable.", "error");
+      googleButton.disabled = false;
+    }
+  });
 
-        console.error(error);
+  recoveryForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const newPassword = document.getElementById("new-password").value;
+    const confirmPassword = document.getElementById("confirm-password").value;
+    const recoverySubmit = document.getElementById("recovery-submit");
 
-        showMessage(
-            "Something went wrong. Please try again.",
-            "error"
-        );
-
+    if (newPassword.length < 8) {
+      setMessage("Please use a password with at least 8 characters.", "error");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setMessage("Those passwords don't match yet.", "error");
+      return;
     }
 
-});
+    setBusy(recoverySubmit, true, "Updating...", "Update password");
+    try {
+      const { error } = await client.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      setMessage("Your password has been updated. Taking you to KiKi...", "success");
+      window.setTimeout(redirectAfterAuth, 700);
+    } catch (error) {
+      console.error("KiKi password update error:", error);
+      setMessage(error.message || "We couldn't update your password. Please try again.", "error");
+      setBusy(recoverySubmit, false, "Updating...", "Update password");
+    }
+  });
 
+  async function initialize() {
+    if (!client) {
+      setMessage("KiKi couldn't connect to the account service. Please refresh and try again.", "error");
+      return;
+    }
 
-/* =========================================================
-   GOOGLE LOGIN
-========================================================= */
-
-googleButton.addEventListener("click", async function() {
-
-    showMessage(
-        "Connecting to Google...",
-        "loading"
-    );
-
+    if (isRecovery) {
+      authPanel.hidden = true;
+      recoveryPanel.hidden = false;
+      document.getElementById("page-title").textContent = "Choose a new password";
+      document.getElementById("page-intro").textContent = "Set a new password for your KiKi account.";
+      return;
+    }
 
     try {
+      const { data, error } = await client.auth.getSession();
+      if (error) throw error;
 
-        const { error } =
-            await supabaseClient.auth.signInWithOAuth({
-
-                provider: "google",
-
-                options: {
-                    redirectTo:
-                        window.location.origin + "/"
-                }
-
-            });
-
-
-        if (error) {
-
-            console.error(error);
-
-            showMessage(
-                error.message,
-                "error"
-            );
-
-        }
-
+      if (data.session) {
+        setMessage("You're already signed in. Taking you to KiKi...", "success");
+        window.setTimeout(redirectAfterAuth, 350);
+      }
     } catch (error) {
-
-        console.error(error);
-
-        showMessage(
-            "Unable to connect to Google.",
-            "error"
-        );
-
+      console.error("KiKi session check error:", error);
+      setMessage("We couldn't check your sign-in status. You can still try logging in.", "error");
     }
+  }
 
-});
+  initialize();
+})();
