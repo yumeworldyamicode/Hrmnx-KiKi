@@ -48,7 +48,11 @@
       const host = target.hostname.toLowerCase();
       const trustedHrmnxHost =
         target.protocol === "https:" &&
-        (host === "hrmnx.site" || host.endsWith(".hrmnx.site"));
+        (
+          host === "hrmnx.site" ||
+          host.endsWith(".hrmnx.site") ||
+          host === "yumeworldyamicode.github.io"
+        );
 
       return trustedHrmnxHost ? target : fallback;
     } catch {
