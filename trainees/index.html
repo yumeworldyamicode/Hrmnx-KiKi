@@ -165,6 +165,7 @@
   function renderCourses(){
     const target=document.querySelector('#page-overview .dashboard-grid .panel:first-child');
     if(!target) return;
+    target.querySelector('#dynamic-course-list')?.remove();
     const list=target.querySelector('.panel-title');
     if(list) list.insertAdjacentHTML('afterend','<div id="dynamic-course-list" class="dynamic-course-list"></div>');
     target.querySelectorAll('.lesson').forEach(el=>el.remove());
@@ -192,6 +193,14 @@
     if(!target) return;
     target.innerHTML=exercises.length?exercises.map(item=>'<article class="exercise-dynamic-card"><div class="dynamic-meta">'+esc(item.category.replace('_',' '))+' · '+esc(item.estimated_minutes)+' min</div><h3>'+esc(item.title)+'</h3><p>'+esc(item.instructions_markdown)+'</p><p><strong>'+esc(item.safety_note)+'</strong></p><button class="dynamic-action" data-log-exercise="'+esc(item.id)+'">Log practice</button></article>').join(''):empty('No exercises are available yet.');
     target.querySelectorAll('[data-log-exercise]').forEach(button=>button.addEventListener('click',()=>logExercise(button.dataset.logExercise,button)));
+    const overview=document.querySelector('#page-overview .dashboard-grid .panel:nth-child(2)');
+    if(overview){
+      overview.querySelectorAll('.exercise-card,#dynamic-overview-exercises').forEach(el=>el.remove());
+      const preview=document.createElement('div');preview.id='dynamic-overview-exercises';
+      preview.innerHTML=exercises.slice(0,3).map(item=>'<div class="exercise-card"><div class="exercise-top"><span>'+esc(item.category.replace('_',' '))+'</span><span>'+esc(item.estimated_minutes)+' min</span></div><strong>'+esc(item.title)+'</strong><p>'+esc(item.instructions_markdown.slice(0,110))+(item.instructions_markdown.length>110?'…':'')+'</p><button class="dynamic-action" data-log-exercise="'+esc(item.id)+'">Log practice</button></div>').join('')||empty('Your daily exercises will appear here.');
+      overview.appendChild(preview);
+      preview.querySelectorAll('[data-log-exercise]').forEach(button=>button.addEventListener('click',()=>logExercise(button.dataset.logExercise,button)));
+    }
   }
   function renderEvaluations(rows){
     const target=document.querySelector('#page-evaluations .feature-grid');
